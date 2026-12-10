@@ -1,6 +1,7 @@
 using Gymshinary.Bot.Configuration;
 using Gymshinary.Bot.Domain.Entities;
 using Gymshinary.Bot.Domain.Models;
+using Gymshinary.Bot.Domain.Enums;
 using Microsoft.Extensions.Options;
 
 namespace Gymshinary.Bot.Services;
@@ -26,7 +27,7 @@ public class WorkoutService : IWorkoutService, IOperatorWorkoutService
         var program = new WorkoutProgram
         {
             UserId = userId,
-            Name = name.Trim()
+            Name = ValidName(name)
         };
 
         await _repository.SaveProgramAsync(program);
@@ -46,7 +47,7 @@ public class WorkoutService : IWorkoutService, IOperatorWorkoutService
             throw new UnauthorizedAccessException("Нет доступа к указанной программе или программа не найдена");
         }
 
-        var template = new WorkoutTemplate(programId, userId, name.Trim(), exercises);
+        var template = new WorkoutTemplate(programId, userId, ValidName(name), exercises.Select((e, i) => ValidExercise(e, i + 1, Guid.NewGuid(), Guid.Empty)));
 
         await _repository.SaveTemplateAsync(template);
         return template;
@@ -74,6 +75,88 @@ public class WorkoutService : IWorkoutService, IOperatorWorkoutService
         return template;
     }
 
+    private static string ValidName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 120)
+            throw new ArgumentException("Название должно содержать от 1 до 120 символов");
+        return name.Trim();
+    }
+
+    private static TemplateExercise ValidExercise(TemplateExercise exercise, int order, Guid id, Guid templateId)
+    {
+        if (exercise.PlannedSets <= 0 || exercise.MinReps <= 0 || exercise.MaxReps < exercise.MinReps)
+            throw new ArgumentException("Некорректные параметры упражнения");
+        return new TemplateExercise { Id = id, TemplateId = templateId, OrderIndex = order,
+            ExerciseName = ValidName(exercise.ExerciseName), PlannedSets = exercise.PlannedSets,
+            MinReps = exercise.MinReps, MaxReps = exercise.MaxReps };
+    }
+
+    private static void RequireOwner(long actual, long requested)
+    {
+        if (actual != requested) throw new UnauthorizedAccessException();
+    }
+
+    public Task<List<WorkoutProgram>> ListProgramsAsync(long userId) => _repository.GetProgramsByUserIdAsync(userId);
+
+    public Task<WorkoutProgram> RenameProgramAsync(long userId, Guid programId, string name) =>
+        _repository.UpdateProgramAtomicAsync(programId, p => { RequireOwner(p.UserId, userId); p.Name = ValidName(name); });
+
+    public Task<WorkoutTemplate> RenameTemplateAsync(long userId, Guid templateId, string name) =>
+        _repository.UpdateTemplateAtomicAsync(templateId, t => { RequireOwner(t.UserId, userId); t.Name = ValidName(name); });
+
+    public Task<WorkoutTemplate> AddExerciseAsync(long userId, Guid templateId, TemplateExercise exercise) =>
+        _repository.UpdateTemplateAtomicAsync(templateId, t =>
+        {
+            RequireOwner(t.UserId, userId);
+            var next = t.Exercises.Count == 0 ? 1 : checked(t.Exercises.Max(e => e.OrderIndex) + 1);
+            t.AddExercise(ValidExercise(exercise, next, Guid.NewGuid(), t.Id));
+        });
+
+    public Task<WorkoutTemplate> EditExerciseAsync(long userId, Guid templateId, Guid exerciseId, TemplateExercise exercise) =>
+        _repository.UpdateTemplateAtomicAsync(templateId, t =>
+        {
+            RequireOwner(t.UserId, userId);
+            var old = t.Exercises.SingleOrDefault(e => e.Id == exerciseId) ?? throw new KeyNotFoundException();
+            t.ReplaceExercises(t.Exercises.Select(e => e.Id == exerciseId ? ValidExercise(exercise, old.OrderIndex, old.Id, t.Id) : e));
+        });
+
+    public Task<WorkoutTemplate> MoveExerciseAsync(long userId, Guid templateId, Guid exerciseId, int position) =>
+        _repository.UpdateTemplateAtomicAsync(templateId, t =>
+        {
+            RequireOwner(t.UserId, userId);
+            var items = t.Exercises.OrderBy(e => e.OrderIndex).ToList();
+            var item = items.SingleOrDefault(e => e.Id == exerciseId) ?? throw new KeyNotFoundException();
+            if (position < 1 || position > items.Count) throw new ArgumentException();
+            items.Remove(item); items.Insert(position - 1, item);
+            t.ReplaceExercises(items.Select((e, i) => ValidExercise(e, i + 1, e.Id, t.Id)));
+        });
+
+    public Task<WorkoutTemplate> RemoveExerciseAsync(long userId, Guid templateId, Guid exerciseId) =>
+        _repository.UpdateTemplateAtomicAsync(templateId, t =>
+        {
+            RequireOwner(t.UserId, userId);
+            if (!t.Exercises.Any(e => e.Id == exerciseId)) throw new KeyNotFoundException();
+            t.ReplaceExercises(t.Exercises.Where(e => e.Id != exerciseId));
+        });
+
+    public Task<WorkoutSession?> GetActiveSessionAsync(long userId) => _repository.GetActiveSessionByUserIdAsync(userId);
+    public Task<List<WorkoutSession>> ListSessionsAsync(long userId) => _repository.GetSessionsByUserIdAsync(userId);
+
+    public async Task<List<ExerciseHistoryEntry>> GetExerciseHistoryAsync(long userId, string name)
+    {
+        name = ValidName(name);
+        var sessions = await _repository.GetSessionsByUserIdAsync(userId);
+        return sessions.Where(s => s.Status != SessionStatus.Active)
+            .OrderByDescending(s => s.EndedAt).ThenByDescending(s => s.StartedAt).ThenBy(s => s.Id)
+            .SelectMany(s => s.ExerciseSnapshots.Where(e => string.Equals(e.ExerciseName.Trim(), name, StringComparison.OrdinalIgnoreCase))
+                .Select(e => new ExerciseHistoryEntry(s.Id, s.StartedAt, s.EndedAt, s.Status, e.ExerciseName,
+                    s.SetResults.Where(r => r.ExerciseSnapshotId == e.Id).OrderBy(r => r.SetNumber).ToList())))
+            .Where(e => e.Sets.Count > 0).ToList();
+    }
+
+    public async Task<ExerciseHistoryEntry?> GetPreviousResultAsync(long userId, string name) =>
+        (await GetExerciseHistoryAsync(userId, name)).FirstOrDefault(e => e.Status == SessionStatus.Completed);
+
     public async Task<WorkoutSession> StartSessionAsync(long userId, Guid templateId)
     {
         var template = await _repository.GetTemplateByIdAsync(templateId);
@@ -83,20 +166,6 @@ public class WorkoutService : IWorkoutService, IOperatorWorkoutService
         }
 
         var session = new WorkoutSession(userId, template.Id, template.Name);
-
-        foreach (var ex in template.Exercises.OrderBy(e => e.OrderIndex))
-        {
-            session.AddExerciseSnapshot(new SessionExerciseSnapshot
-            {
-                SessionId = session.Id,
-                ExerciseId = ex.Id,
-                OrderIndex = ex.OrderIndex,
-                ExerciseName = ex.ExerciseName,
-                PlannedSets = ex.PlannedSets,
-                MinReps = ex.MinReps,
-                MaxReps = ex.MaxReps
-            });
-        }
 
         return await _repository.CreateSessionIfNoActiveAsync(session);
     }
@@ -132,6 +201,9 @@ public class WorkoutService : IWorkoutService, IOperatorWorkoutService
             {
                 throw new UnauthorizedAccessException("Нет доступа к указанной сессии или сессия не найдена");
             }
+
+            if (session.Status != SessionStatus.Active)
+                throw new InvalidOperationException("Нельзя добавлять результаты подходов в неактивную сессию");
 
             var snapshot = session.ExerciseSnapshots.FirstOrDefault(s => s.Id == exerciseSnapshotId);
             if (snapshot == null)

@@ -47,6 +47,36 @@ public class InMemoryWorkoutRepository : IWorkoutRepository
     private WorkoutProgram ReadProgram(WorkoutProgram program) =>
         program.CopyWithTemplates(ReadTemplates(program.Id));
 
+    public Task<WorkoutProgram> UpdateProgramAtomicAsync(Guid programId, Action<WorkoutProgram> change)
+    {
+        lock (_lock)
+        {
+            if (!_programs.TryGetValue(programId, out var stored)) throw new KeyNotFoundException();
+            var copy = ReadProgram(stored);
+            change(copy);
+            _programs[programId] = copy.CopyWithTemplates([]);
+            return Task.FromResult(ReadProgram(_programs[programId]));
+        }
+    }
+
+    public Task<WorkoutTemplate> UpdateTemplateAtomicAsync(Guid templateId, Action<WorkoutTemplate> change)
+    {
+        lock (_lock)
+        {
+            if (!_templates.TryGetValue(templateId, out var stored)) throw new KeyNotFoundException();
+            var copy = stored.Copy();
+            change(copy);
+            _templates[templateId] = copy.Copy();
+            return Task.FromResult(copy);
+        }
+    }
+
+    public Task<List<WorkoutSession>> GetSessionsByUserIdAsync(long userId)
+    {
+        lock (_lock)
+            return Task.FromResult(_sessions.Values.Where(s => s.UserId == userId).Select(s => s.Clone()).ToList());
+    }
+
     public Task SaveTemplateAsync(WorkoutTemplate template)
     {
         lock (_lock)
@@ -85,7 +115,16 @@ public class InMemoryWorkoutRepository : IWorkoutRepository
                 throw new InvalidOperationException("У пользователя уже есть активная тренировочная сессия");
             }
 
-            var stored = session.Clone();
+            if (!_templates.TryGetValue(session.TemplateId, out var template) || template.UserId != session.UserId)
+                throw new UnauthorizedAccessException();
+            if (template.Exercises.Count == 0) throw new InvalidOperationException("Шаблон не содержит упражнений");
+            var stored = new WorkoutSession(session.UserId, template.Id, template.Name) { Id = session.Id };
+            foreach (var e in template.Exercises.OrderBy(e => e.OrderIndex))
+                stored.AddExerciseSnapshot(new SessionExerciseSnapshot
+                {
+                    SessionId = stored.Id, ExerciseId = e.Id, ExerciseName = e.ExerciseName,
+                    OrderIndex = e.OrderIndex, PlannedSets = e.PlannedSets, MinReps = e.MinReps, MaxReps = e.MaxReps
+                });
             _sessions[stored.Id] = stored;
             return Task.FromResult(stored.Clone());
         }

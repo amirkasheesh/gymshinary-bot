@@ -71,6 +71,19 @@ public class WorkoutSession
         EndedAt = DateTime.UtcNow;
     }
 
+    internal static WorkoutSession Restore(Guid id, long userId, Guid templateId, string templateName,
+        SessionStatus status, DateTime startedAt, DateTime? endedAt,
+        IEnumerable<SessionExerciseSnapshot> snapshots, IEnumerable<ExerciseSetResult> results)
+    {
+        var session = new WorkoutSession(userId, templateId, templateName)
+        {
+            Id = id, Status = status, StartedAt = startedAt, EndedAt = endedAt
+        };
+        session._exerciseSnapshots.AddRange(snapshots);
+        session._setResults.AddRange(results);
+        return session;
+    }
+
     public WorkoutSession Clone()
     {
         var clone = new WorkoutSession(UserId, TemplateId, TemplateName)
