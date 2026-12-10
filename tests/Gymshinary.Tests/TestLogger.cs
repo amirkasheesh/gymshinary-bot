@@ -5,6 +5,7 @@ namespace Gymshinary.Tests;
 public class TestLogger<T> : ILogger<T>
 {
     public List<string> Entries { get; } = new();
+    public List<Exception> Exceptions { get; } = new();
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
@@ -18,5 +19,6 @@ public class TestLogger<T> : ILogger<T>
         Func<TState, Exception?, string> formatter)
     {
         Entries.Add(formatter(state, exception));
+        if (exception is not null) Exceptions.Add(exception);
     }
 }

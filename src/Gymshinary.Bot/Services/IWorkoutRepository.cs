@@ -8,6 +8,10 @@ public interface IWorkoutRepository
     Task<WorkoutProgram?> GetProgramByIdAsync(Guid programId);
     Task<List<WorkoutProgram>> GetProgramsByUserIdAsync(long userId);
 
+    Task<WorkoutProgram> UpdateProgramAtomicAsync(Guid programId, Action<WorkoutProgram> change);
+    Task<WorkoutTemplate> UpdateTemplateAtomicAsync(Guid templateId, Action<WorkoutTemplate> change);
+    Task<List<WorkoutSession>> GetSessionsByUserIdAsync(long userId);
+
     Task SaveTemplateAsync(WorkoutTemplate template);
     Task<WorkoutTemplate?> GetTemplateByIdAsync(Guid templateId);
     Task<List<WorkoutTemplate>> GetTemplatesByProgramIdAsync(Guid programId);

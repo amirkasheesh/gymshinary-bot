@@ -1,36 +1,40 @@
-// 1. Создаем нашего настройщика
 using Gymshinary.Bot.Configuration;
 using Gymshinary.Bot.Services;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Telegram.Bot;
 
 var builder = WebApplication.CreateBuilder(args);
-
-
-// 2. Настраиваем наше приложение для запуска, регистрируя сервисы
 builder.Services.Configure<BotConfiguration>(builder.Configuration.GetRequiredSection("BotConfiguration"));
 builder.Services.Configure<OperatorConfiguration>(builder.Configuration.GetSection("OperatorConfiguration"));
-builder.Services.AddSingleton<IWorkoutRepository, InMemoryWorkoutRepository>();
-builder.Services.AddScoped<IWorkoutService, WorkoutService>();
-builder.Services.AddScoped<IOperatorWorkoutService, WorkoutService>();
-builder.Services.AddSingleton<ITelegramBotClient>(serviceProvider =>
+var connectionString = builder.Configuration.GetConnectionString("Gymshinary");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Настройте ConnectionStrings:Gymshinary вне Git.");
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+builder.Services.AddSingleton<PostgresWorkoutRepository>();
+builder.Services.AddSingleton<IWorkoutRepository>(sp => sp.GetRequiredService<PostgresWorkoutRepository>());
+builder.Services.AddScoped<WorkoutService>();
+builder.Services.AddScoped<IWorkoutService>(sp => sp.GetRequiredService<WorkoutService>());
+builder.Services.AddScoped<IOperatorWorkoutService>(sp => sp.GetRequiredService<WorkoutService>());
+builder.Services.AddScoped<WorkoutCommandRouter>();
+builder.Services.AddSingleton<ITelegramBotClient>(sp =>
 {
-    var botConfig = serviceProvider.GetRequiredService<IOptions<BotConfiguration>>().Value;
-    return new TelegramBotClient(botConfig.BotToken);
+    var token = sp.GetRequiredService<IOptions<BotConfiguration>>().Value.BotToken;
+    try { return new TelegramBotClient(token); }
+    catch (Exception) { throw new InvalidOperationException("Проверьте конфигурацию Telegram-токена вне Git."); }
 });
-
 builder.Services.AddHostedService<TelegramBotService>();
-
-
-
-
-// 3. Запуск
-builder.Services.AddOpenApi();
 var app = builder.Build();
-if (app.Environment.IsDevelopment())
+try
 {
-    app.MapOpenApi();
+    await app.Services.GetRequiredService<PostgresWorkoutRepository>().InitializeAsync();
 }
-app.UseHttpsRedirection();
-app.Run();
-
+catch (Exception)
+{
+    // Do not log exceptions/connection strings from the provider.
+    app.Logger.LogError("Не удалось подготовить PostgreSQL. Проверьте конфигурацию и доступность БД.");
+    Environment.ExitCode = 1;
+    return;
+}
+app.MapGet("/health", () => Results.Ok(new { status = "running" }));
+await app.RunAsync();

@@ -110,9 +110,9 @@ public class WorkoutServiceSecurityTests
     {
         var program = await _service.CreateProgramAsync(UserA, "Программа");
         var template = await _service.CreateTemplateAsync(UserA, program.Id, "День А",
-            [new() { ExerciseName = "Жим" }]);
+            [new() { ExerciseName = "Жим", PlannedSets = 3, MinReps = 5, MaxReps = 8 }]);
         var updated = new WorkoutTemplate { Id = template.Id, ProgramId = program.Id, UserId = UserA, Name = "День Б" };
-        updated.AddExercise(new TemplateExercise { ExerciseName = "Тяга" });
+        updated.AddExercise(new TemplateExercise { ExerciseName = "Тяга", PlannedSets = 3, MinReps = 5, MaxReps = 8 });
         await _repository.SaveTemplateAsync(updated);
 
         updated.Name = "Черновик";
@@ -165,6 +165,15 @@ public class WorkoutServiceSecurityTests
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             _service.CompleteSessionAsync(UserB, sessionA.Id));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.RenameProgramAsync(UserB, programA.Id, "Подмена"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.RenameTemplateAsync(UserB, templateA.Id, "Подмена"));
+        var ownerProgram = (await _service.GetProgramAsync(UserA, programA.Id))!;
+        Assert.Equal("Программа А", ownerProgram.Name);
+        Assert.Equal("Шаблон А", Assert.Single(ownerProgram.Templates).Name);
+        var ownerSession = (await _service.GetSessionAsync(UserA, sessionA.Id))!;
+        Assert.Equal(SessionStatus.Active, ownerSession.Status);
+        Assert.Empty(ownerSession.SetResults);
+        Assert.Empty(await _service.ListProgramsAsync(UserB));
     }
 
     [Fact]
@@ -307,16 +316,24 @@ public class WorkoutServiceSecurityTests
             new() { OrderIndex = 1, ExerciseName = "Жим", PlannedSets = 3, MinReps = 5, MaxReps = 5 }
         });
 
-        var task1 = Task.Run(() => _service.StartSessionAsync(UserA, template.Id));
-        var task2 = Task.Run(() => _service.StartSessionAsync(UserA, template.Id));
-
-        var results = await Task.WhenAll(
-            task1.ContinueWith(t => t.IsCompletedSuccessfully),
-            task2.ContinueWith(t => t.IsCompletedSuccessfully)
-        );
-
-        Assert.True(results.Count(r => r) == 1);
-        Assert.True(results.Count(r => !r) == 1);
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async Task<WorkoutSession?> TryStart()
+        {
+            await start.Task;
+            try { return await _service.StartSessionAsync(UserA, template.Id); }
+            catch (InvalidOperationException e)
+            {
+                Assert.Contains("уже есть активная", e.Message);
+                return null;
+            }
+        }
+        var task1 = Task.Run(TryStart);
+        var task2 = Task.Run(TryStart);
+        start.SetResult();
+        var results = await Task.WhenAll(task1, task2);
+        Assert.Single(results.Where(r => r is not null));
+        Assert.Single(results.Where(r => r is null));
+        Assert.Single((await _service.ListSessionsAsync(UserA)).Where(s => s.Status == SessionStatus.Active));
     }
 
     [Fact]

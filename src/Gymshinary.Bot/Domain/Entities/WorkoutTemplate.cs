@@ -58,6 +58,13 @@ public class WorkoutTemplate
         _exercises = replacement;
     }
 
+    internal static WorkoutTemplate Restore(Guid id, Guid programId, long userId, string name,
+        IEnumerable<TemplateExercise> exercises) => new()
+    {
+        Id = id, ProgramId = programId, UserId = userId, Name = name,
+        _exercises = exercises.ToList()
+    };
+
     internal WorkoutTemplate Copy()
     {
         return new WorkoutTemplate

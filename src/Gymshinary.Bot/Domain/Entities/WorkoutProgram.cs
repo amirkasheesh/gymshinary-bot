@@ -6,7 +6,7 @@ public class WorkoutProgram
 
     public Guid Id { get; init; } = Guid.NewGuid();
     public long UserId { get; init; }
-    public string Name { get; init; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 
     public IReadOnlyList<WorkoutTemplate> Templates => _templates.AsReadOnly();
