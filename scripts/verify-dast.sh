@@ -11,7 +11,11 @@ export GYMSHINARY_DAST_B="$(python3 -c 'import secrets;print(secrets.token_hex(2
 export GYMSHINARY_DAST_OPERATOR="$(python3 -c 'import secrets;print(secrets.token_hex(24))')"
 out="${EVIDENCE_DIR:-evidence/raw/s12}"
 mkdir -p "$out"
-docker compose --profile verification up -d --wait --build db app verification > "$out/build.log" 2>&1
+if [ "${GYMSHINARY_DAST_NO_BUILD:-0}" = 1 ]; then
+  docker compose --profile verification up -d --wait --no-build db app verification > "$out/build.log" 2>&1
+else
+  docker compose --profile verification up -d --wait --build db app verification > "$out/build.log" 2>&1
+fi
 name="${COMPOSE_PROJECT_NAME}-zap"
 cleanup() { docker logs "$name" > "$out/zap.log" 2>&1 || :; docker rm -f "$name" >/dev/null 2>&1 || :; docker compose --profile verification stop verification >/dev/null 2>&1 || :; }
 trap cleanup EXIT

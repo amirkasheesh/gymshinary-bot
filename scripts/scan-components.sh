@@ -7,12 +7,12 @@ docker build --pull -t gymshinary:local . > "$out/build.log" 2>&1
 docker image inspect gymshinary:local --format '{{.Id}}' > "$out/checked-image-id.txt"
 docker save gymshinary:local -o .local/checked-image.tar
 docker run --rm -v "$PWD:/work" -w /work -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/work/.nuget/packages \
-  mcr.microsoft.com/dotnet/sdk:10.0 sh -c 'dotnet restore gymshinary-bot.sln >&2 && dotnet list gymshinary-bot.sln package --vulnerable --include-transitive --format json --no-restore' \
+  mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd sh -c 'dotnet restore gymshinary-bot.sln >&2 && dotnet list gymshinary-bot.sln package --vulnerable --include-transitive --format json --no-restore' \
   > "$out/nuget-vulnerabilities.json" 2> "$out/nuget.log"
-docker run --rm -v "$PWD/.local:/cache" -v "$PWD/$out:/out" aquasec/trivy:0.77.0 \
+docker run --rm -v "$PWD/.local:/cache" -v "$PWD/$out:/out" aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
   --cache-dir /cache/trivy image --input /cache/checked-image.tar --scanners vuln --format json \
   --output /out/image.json --timeout 15m --no-progress > "$out/trivy.log" 2>&1
-docker run --rm -v "$PWD/.local:/cache" -v "$PWD/$out:/out" aquasec/trivy:0.77.0 \
+docker run --rm -v "$PWD/.local:/cache" -v "$PWD/$out:/out" aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
   --cache-dir /cache/trivy image --input /cache/checked-image.tar --format cyclonedx \
   --output /out/sbom.cdx.json --timeout 15m --no-progress > "$out/sbom.log" 2>&1
 python3 - "$out" <<'PY'
