@@ -1,0 +1,9 @@
+{
+  "candidate_ref": "refs/tags/EK3",
+  "platform": "linux/arm64",
+  "scope": "isolated synthetic-data verification environment",
+  "application_source_fingerprint": "626f34ed36c70933246894a05a61448fdd47ead3aa2e0e55cdccba1234587202",
+  "stage": "S13 preparation; final identity and evidence assets are bound in S14",
+  "evidence_index": "EVIDENCE_INDEX.md",
+  "release_decision": "RELEASE_DECISION.md"
+}

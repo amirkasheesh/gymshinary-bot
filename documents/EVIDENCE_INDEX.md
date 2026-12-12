@@ -56,4 +56,4 @@
 | S11 | [#12](https://github.com/amirkasheesh/gymshinary-bot/pull/12) | 5b60fa0; [48974560275](https://github.com/amirkasheesh/gymshinary-bot/actions/runs/48974560275) |
 | S12 | [#13](https://github.com/amirkasheesh/gymshinary-bot/pull/13) | af2b326; [48976048769](https://github.com/amirkasheesh/gymshinary-bot/actions/runs/48976048769) |
 
-Итоговые ссылки, commit и image IDs закрепляются в [манифесте кандидата](release/CANDIDATE.json) и архиве выпуска. [Реестр](FINDINGS.md) содержит статусы значимых сигналов; [решение](RELEASE_DECISION.md) выводится из области, условий и остатка.
+Итоговые ссылки, commit и image IDs закрепляются в [манифесте кандидата](EK3_CANDIDATE.json) и архиве выпуска. [Реестр](FINDINGS.md) содержит статусы значимых сигналов; [решение](RELEASE_DECISION.md) выводится из области, условий и остатка.
