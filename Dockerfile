@@ -16,3 +16,10 @@ USER $APP_UID
 ENV ASPNETCORE_HTTP_PORTS=8080 DOTNET_EnableDiagnostics=0
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Gymshinary.Bot.dll"]
+FROM build AS verification-build
+COPY tools/Gymshinary.VerificationHost/ tools/Gymshinary.VerificationHost/
+RUN dotnet publish tools/Gymshinary.VerificationHost/Gymshinary.VerificationHost.csproj -c Release -o /verification-out /p:UseAppHost=false
+FROM app AS verification
+COPY --from=verification-build /verification-out/ ./
+ENTRYPOINT ["dotnet", "Gymshinary.VerificationHost.dll"]
+FROM app AS production
