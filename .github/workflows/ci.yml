@@ -98,9 +98,13 @@ jobs:
           persist-credentials: false
       - name: ZAP and authenticated command scenarios on isolated test data
         run: bash scripts/verify-dast.sh
+      - name: Restore backup into another database and verify data and permissions
+        run: bash scripts/verify-backup.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: dynamic-${{ github.sha }}
-          path: evidence/raw/s12
+          path: |
+            evidence/raw/s12
+            evidence/raw/backup
           retention-days: 90

@@ -2,7 +2,7 @@
 
 Telegram-бот тренировочного дневника. Документы: [паспорт](documents/PROJECT.md) · [требования безопасности](documents/SECURITY_REQUIREMENTS.md) · [модель угроз](documents/THREAT_MODEL.md) · [решения](documents/DESIGN_DECISIONS.md) · [вклад](documents/CONTRIBUTIONS.md) · [использование ИИ](documents/AI_USAGE.md).
 
-Свидетельства: [S06](documents/evidence/DEFECT_EVIDENCE.md) · [S07](documents/evidence/SECURITY_EVIDENCE.md). Новая рабочая копия подготовлена на основе `72af8b60`; результаты предыдущих запусков не распространяются на неё автоматически. До фиксации рубежа необходимо выполнить инструкции проверки и записать фактический commit и результаты.
+Свидетельства: [индекс](documents/EVIDENCE_INDEX.md), [реестр находок](documents/FINDINGS.md), [решение о выпуске](documents/RELEASE_DECISION.md). Фактически выполнены сборка, 21 тест с PostgreSQL, сканирования и 26 динамических проверок. Исторические S06/S07 сохранены отдельно; точная проверенная версия определяется исходными хешами, image ID и тегом кандидата.
 
 ## 1. Локальный запуск
 
