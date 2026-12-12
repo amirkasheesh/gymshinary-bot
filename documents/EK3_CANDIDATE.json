@@ -3,7 +3,16 @@
   "platform": "linux/arm64",
   "scope": "isolated synthetic-data verification environment",
   "application_source_fingerprint": "626f34ed36c70933246894a05a61448fdd47ead3aa2e0e55cdccba1234587202",
-  "stage": "S13 preparation; final identity and evidence assets are bound in S14",
   "evidence_index": "EVIDENCE_INDEX.md",
-  "release_decision": "RELEASE_DECISION.md"
+  "release_decision": "RELEASE_DECISION.md",
+  "verification_procedure": "scripts/verify-candidate.sh",
+  "asset_names": [
+    "ek3-evidence.tar.gz",
+    "gymshinary-EK3-linux-arm64.tar.gz",
+    "release-manifest.json",
+    "SHA256SUMS"
+  ],
+  "expected_tests": 21,
+  "expected_dynamic_requests": 26,
+  "release_scope": "isolated synthetic-data environment, not production"
 }

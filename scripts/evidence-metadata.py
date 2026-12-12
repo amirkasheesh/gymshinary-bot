@@ -14,9 +14,11 @@ sources = {str(p.relative_to(root)): sha(p) for base in ['src', 'tests', 'tools'
            and p.suffix in ['.cs', '.csproj'] and not {'bin', 'obj'}.intersection(p.parts)}
 reports = {str(p.relative_to(output)): sha(p) for p in output.rglob('*')
            if p.is_file() and p.name != 'metadata.json'}
+build = {str(p.relative_to(root)): sha(p) for p in [root/'Dockerfile', root/'global.json', root/'compose.yaml', *sorted((root/'scripts').glob('*'))]
+         if p.is_file()}
 data = {'checked_commit': git('rev-parse', 'HEAD'), 'utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
         'working_tree_dirty': bool(git('status', '--porcelain')), 'host': platform.platform(),
         'source_sha256': sources, 'source_fingerprint': hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest(),
-        'reports_sha256': reports}
+        'build_sha256': build, 'reports_sha256': reports}
 (output / 'metadata.json').write_text(json.dumps(data, indent=2) + '\n')
 print(json.dumps({'commit': data['checked_commit'], 'source_fingerprint': data['source_fingerprint'], 'reports': len(reports)}))

@@ -15,7 +15,7 @@ docker compose up -d --wait db
 docker run --rm --network "${COMPOSE_PROJECT_NAME}_default" \
   -v "$PWD:/work" -w /work -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/work/.nuget/packages \
   -e "GYMSHINARY_TEST_DB=Host=db;Database=gymshinary;Username=gymshinary;Password=${GYMSHINARY_DB_PASSWORD}" \
-  mcr.microsoft.com/dotnet/sdk:10.0 \
+  mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd \
   dotnet test gymshinary-bot.sln -c Release --logger trx --results-directory /work/"$out"/tests \
   2>&1 | tee "$out/test-output.txt"
 docker compose up -d --build app 2>&1 | tee "$out/build-output.txt"
@@ -36,3 +36,4 @@ for f in files:
 print('Full suite including PostgreSQL and HTTP smoke: PASS')
 PY
 docker image inspect gymshinary:local --format '{{json .}}' > "$out/image-inspect.json"
+python3 scripts/evidence-metadata.py "$out"
