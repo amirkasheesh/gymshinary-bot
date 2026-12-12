@@ -52,3 +52,10 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+.local/
+.nuget/
+.codegraph/
+.env
+*.dump
+*.dump.tmp
+evidence/raw/

@@ -1,0 +1,11 @@
+.git
+**/bin
+**/obj
+**/TestResults
+.nuget
+.local
+.codegraph
+.env
+**/*.dump
+evidence
+documents

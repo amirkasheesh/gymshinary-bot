@@ -1,12 +1,12 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: gymshinary
       POSTGRES_USER: gymshinary
       POSTGRES_PASSWORD: ${GYMSHINARY_DB_PASSWORD:?Set GYMSHINARY_DB_PASSWORD outside Git}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${GYMSHINARY_DB_PORT:-5432}:5432"
     volumes:
       - gymshinary_data:/var/lib/postgresql/data
     healthcheck:
@@ -14,5 +14,23 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  app:
+    build: .
+    image: gymshinary:local
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Gymshinary: Host=db;Database=gymshinary;Username=gymshinary;Password=${GYMSHINARY_DB_PASSWORD:?Set GYMSHINARY_DB_PASSWORD outside Git}
+      BotConfiguration__Enabled: ${GYMSHINARY_TELEGRAM_ENABLED:-false}
+      BotConfiguration__BotToken: ${GYMSHINARY_BOT_TOKEN:-}
+    ports:
+      - "127.0.0.1:${GYMSHINARY_HTTP_PORT:-18089}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
 volumes:
   gymshinary_data:

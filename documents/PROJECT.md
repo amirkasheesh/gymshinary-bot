@@ -227,7 +227,7 @@ Gymshinary — Telegram бот для ведения тренировочных 
 
 ## 9. Стек и путь к первой работающей версии
 
-**Основные технологии:** C# / .NET 9, Telegram Bot API, библиотека Telegram.Bot, PostgreSQL, Npgsql, xUnit, Docker Compose. Вместо первоначально запланированного EF Core выбран Npgsql: SQL-параметры, атомарность и транзакционные блокировки задаются явно.
+**Основные технологии:** C# / .NET 10, Telegram Bot API, библиотека Telegram.Bot, PostgreSQL, Npgsql, xUnit, Docker Compose. Вместо первоначально запланированного EF Core выбран Npgsql: SQL-параметры, атомарность и транзакционные блокировки задаются явно.
 
 **Технологии, требующие освоения:** Npgsql, транзакции PostgreSQL и xUnit.
 

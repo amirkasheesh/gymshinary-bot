@@ -1,0 +1,16 @@
+ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0
+ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/aspnet:10.0
+FROM ${SDK_IMAGE} AS build
+WORKDIR /src
+COPY global.json gymshinary-bot.sln ./
+COPY src/Gymshinary.Bot/Gymshinary.Bot.csproj src/Gymshinary.Bot/
+RUN dotnet restore src/Gymshinary.Bot/Gymshinary.Bot.csproj
+COPY src/ src/
+RUN dotnet publish src/Gymshinary.Bot/Gymshinary.Bot.csproj -c Release --no-restore -o /out /p:UseAppHost=false
+FROM ${RUNTIME_IMAGE} AS app
+WORKDIR /app
+COPY --from=build /out/ ./
+USER $APP_UID
+ENV ASPNETCORE_HTTP_PORTS=8080 DOTNET_EnableDiagnostics=0
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "Gymshinary.Bot.dll"]
