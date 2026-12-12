@@ -23,7 +23,8 @@ builder.Services.AddSingleton<ITelegramBotClient>(sp =>
     try { return new TelegramBotClient(token); }
     catch (Exception) { throw new InvalidOperationException("Проверьте конфигурацию Telegram-токена вне Git."); }
 });
-builder.Services.AddHostedService<TelegramBotService>();
+var telegramEnabled = builder.Configuration.GetValue("BotConfiguration:Enabled", true);
+if (telegramEnabled) builder.Services.AddHostedService<TelegramBotService>();
 var app = builder.Build();
 try
 {
@@ -36,5 +37,5 @@ catch (Exception)
     Environment.ExitCode = 1;
     return;
 }
-app.MapGet("/health", () => Results.Ok(new { status = "running" }));
+app.MapGet("/health", () => Results.Ok(new { status = "running", telegramEnabled }));
 await app.RunAsync();
