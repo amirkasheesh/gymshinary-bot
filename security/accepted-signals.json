@@ -1,0 +1,23 @@
+[
+  {
+    "rule": "security.csharp-sql-command-review",
+    "path": "src/Gymshinary.Bot/Services/PostgresWorkoutRepository.cs",
+    "line": 27,
+    "source_sha256": "98b33a8006a4488a1f636e247b7fa0030d873e950ae15a667024df9fa444ae4d",
+    "decision": "F-01"
+  },
+  {
+    "rule": "security.csharp-sensitive-exception-log",
+    "path": "src/Gymshinary.Bot/Services/TelegramBotService.cs",
+    "line": 77,
+    "source_sha256": "72970c489ed9d83d5d36f3c587692265109fd8b9a46a7ca5f1447ba68a99f371",
+    "decision": "F-02"
+  },
+  {
+    "rule": "security.csharp-sensitive-exception-log",
+    "path": "src/Gymshinary.Bot/Services/TelegramBotService.cs",
+    "line": 92,
+    "source_sha256": "72970c489ed9d83d5d36f3c587692265109fd8b9a46a7ca5f1447ba68a99f371",
+    "decision": "F-02"
+  }
+]

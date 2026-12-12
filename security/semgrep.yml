@@ -1,0 +1,32 @@
+rules:
+  - id: csharp-sql-command-review
+    languages: [csharp]
+    severity: WARNING
+    message: Review SQL text provenance and parameter binding; this broad rule is not proof of injection.
+    patterns:
+      - pattern: new NpgsqlCommand($SQL, ...)
+      - pattern-not: new NpgsqlCommand("...", ...)
+  - id: csharp-interpolated-sql
+    languages: [csharp]
+    severity: ERROR
+    message: Interpolated SQL requires review for injection.
+    pattern: new NpgsqlCommand($"...", ...)
+  - id: csharp-sensitive-exception-log
+    languages: [csharp]
+    severity: WARNING
+    message: Provider exceptions may contain credentials or user input.
+    pattern-either:
+      - pattern: $LOGGER.LogError($EXCEPTION, "...", ...)
+      - pattern: $LOGGER.LogWarning($EXCEPTION, "...", ...)
+  - id: csharp-disabled-tls-validation
+    languages: [csharp]
+    severity: ERROR
+    message: Do not bypass server certificate validation.
+    pattern: $CLIENT.ServerCertificateCustomValidationCallback = (...) => true;
+  - id: csharp-interpolated-message-log
+    languages: [csharp]
+    severity: WARNING
+    message: Review interpolated logs for untrusted or private data.
+    pattern-either:
+      - pattern: $LOGGER.LogInformation($"...", ...)
+      - pattern: $LOGGER.LogError($"...", ...)
