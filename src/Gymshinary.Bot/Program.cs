@@ -5,6 +5,7 @@ using Npgsql;
 using Telegram.Bot;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 builder.Services.Configure<BotConfiguration>(builder.Configuration.GetRequiredSection("BotConfiguration"));
 builder.Services.Configure<OperatorConfiguration>(builder.Configuration.GetSection("OperatorConfiguration"));
 var connectionString = builder.Configuration.GetConnectionString("Gymshinary");
@@ -37,5 +38,11 @@ catch (Exception)
     Environment.ExitCode = 1;
     return;
 }
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["Cache-Control"] = "no-store";
+    await next(context);
+});
 app.MapGet("/health", () => Results.Ok(new { status = "running", telegramEnabled }));
 await app.RunAsync();

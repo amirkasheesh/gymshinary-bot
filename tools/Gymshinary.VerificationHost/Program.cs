@@ -6,7 +6,7 @@ using Npgsql;
 if (Environment.GetEnvironmentVariable("GYMSHINARY_VERIFICATION_ONLY") != "1")
     throw new InvalidOperationException("Verification host requires explicit isolated-test opt-in.");
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 8192);
+builder.WebHost.ConfigureKestrel(options => { options.Limits.MaxRequestBodySize = 8192; options.AddServerHeader = false; });
 var credentials = new Dictionary<string, long>(StringComparer.Ordinal);
 foreach (var (name, actor) in new[] { ("A", 1001L), ("B", 1002L), ("OPERATOR", 9999L) })
 {
@@ -27,6 +27,8 @@ var app = builder.Build();
 await app.Services.GetRequiredService<PostgresWorkoutRepository>().InitializeAsync();
 app.Use(async (context, next) =>
 {
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["Cache-Control"] = "no-store";
     if (context.Request.Path == "/command")
     {
         if (!credentials.TryGetValue(context.Request.Headers.Authorization.ToString(), out var actor))
