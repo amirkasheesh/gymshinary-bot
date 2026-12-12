@@ -4,9 +4,11 @@ cd "$(dirname "$0")/.."
 out="${EVIDENCE_DIR:-evidence/raw/s09}"
 mkdir -p "$out" .local
 out="$(cd "$out" && pwd)"
+targets=(src)
+if [ -d tools ]; then targets+=(tools); fi
 docker run --rm -v "$PWD:/src:ro" -w /src -e SEMGREP_SEND_METRICS=off \
   semgrep/semgrep:1.189.0 semgrep scan --config security/semgrep.yml \
-  --json --metrics off --disable-version-check --exclude '**/obj/**' --exclude '**/bin/**' src \
+  --json --metrics off --disable-version-check --exclude '**/obj/**' --exclude '**/bin/**' "${targets[@]}" \
   > "$out/semgrep.json" 2> "$out/semgrep.log"
 python3 - <<'PY'
 from pathlib import Path

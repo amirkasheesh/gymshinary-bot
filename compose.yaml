@@ -15,7 +15,9 @@ services:
       timeout: 3s
       retries: 20
   app:
-    build: .
+    build:
+      context: .
+      target: production
     image: gymshinary:local
     depends_on:
       db:
@@ -32,5 +34,24 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     pids_limit: 256
+  verification:
+    profiles: [verification]
+    build:
+      context: .
+      target: verification
+    image: gymshinary:verification
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GYMSHINARY_VERIFICATION_ONLY: "1"
+      ConnectionStrings__Gymshinary: Host=db;Database=gymshinary;Username=gymshinary;Password=${GYMSHINARY_DB_PASSWORD:?Set a test password}
+      Verification__A: ${GYMSHINARY_DAST_A:-}
+      Verification__B: ${GYMSHINARY_DAST_B:-}
+      Verification__OPERATOR: ${GYMSHINARY_DAST_OPERATOR:-}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
 volumes:
   gymshinary_data:
