@@ -8,6 +8,8 @@ RUN dotnet restore src/Gymshinary.Bot/Gymshinary.Bot.csproj
 COPY src/ src/
 RUN dotnet publish src/Gymshinary.Bot/Gymshinary.Bot.csproj -c Release --no-restore -o /out /p:UseAppHost=false
 FROM ${RUNTIME_IMAGE} AS app
+USER root
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /out/ ./
 USER $APP_UID
