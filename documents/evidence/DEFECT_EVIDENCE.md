@@ -47,4 +47,4 @@ bash scripts/verify-s06.sh
 dotnet test tests/Gymshinary.Tests/Gymshinary.Tests.csproj --filter 'FullyQualifiedName~TelegramBotServiceLoggingTests' --logger 'console;verbosity=detailed'
 ```
 
-**Новый фактический результат:** не получен (в среде подготовки отсутствует .NET SDK). После запуска сохранить вывод с проверенной версией. Не утверждать полное выполнение SR-10: остаются инфраструктурные журналы, проверка прав доступа к ним и внешних ошибок.
+**Фактический результат:** `ErrorHandler_DoesNotLogRawExceptionOrSecret` — PASS в TRX финального прогона EK3 (21/21, без пропусков) и последующих CI. Первичный файл: `final/s08/tests/*.trx` в архиве выпуска. Это подтверждает журнал тестируемого обработчика; права чтения инфраструктурных журналов и все внешние каналы ошибок этим тестом не проверены.

@@ -2,7 +2,7 @@ name: build-test-container
 on:
   push:
     branches: [main, 'S*']
-    tags: ['EK3', 'ek3']
+    tags: ['EK3', 'ek3', 'ek3-r*']
     paths-ignore: ['documents/**', 'README.md']
   pull_request:
     branches: [main]

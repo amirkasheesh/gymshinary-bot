@@ -1,5 +1,5 @@
 {
-  "candidate_ref": "refs/tags/EK3",
+  "candidate_ref": "refs/tags/ek3-r2",
   "platform": "linux/arm64",
   "scope": "isolated synthetic-data verification environment",
   "application_source_fingerprint": "626f34ed36c70933246894a05a61448fdd47ead3aa2e0e55cdccba1234587202",
@@ -13,6 +13,10 @@
     "SHA256SUMS"
   ],
   "expected_tests": 21,
-  "expected_dynamic_requests": 26,
-  "release_scope": "isolated synthetic-data environment, not production"
+  "expected_dynamic_requests": 37,
+  "release_scope": "isolated synthetic-data environment, not production",
+  "previous_candidate": {
+    "tag": "EK3",
+    "commit": "98b7b6aca4c886d591db52b8e7ba1fe9b627720d"
+  }
 }

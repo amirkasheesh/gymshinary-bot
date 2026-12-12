@@ -28,6 +28,8 @@ sbom=json.loads((p/'sbom.cdx.json').read_text())
 assert sbom['bomFormat']=='CycloneDX' and sbom.get('components')
 summary={'image_id':(p/'checked-image-id.txt').read_text().strip(),
          'image_vulnerabilities':dict(collections.Counter(v['Severity'] for v in vs)),
+         'vulnerability_entries':len(vs),'unique_cves':len({v['VulnerabilityID'] for v in vs}),
+         'affected_packages':len({v['PkgName'] for v in vs}),
          'nuget_vulnerable_packages':len(nv),'sbom_components':len(sbom['components']),
          'blocking_high_critical':[{'id':v['VulnerabilityID'],'package':v['PkgName'],'version':v['InstalledVersion'],'fixed':v.get('FixedVersion')}
                                    for v in vs if v['Severity'] in ['HIGH','CRITICAL']]}

@@ -21,19 +21,28 @@ counters=ET.parse(trx[0]).getroot().find('.//{*}Counters').attrib
 assert int(counters['total'])==21 and int(counters['failed'])==0 and int(counters['notExecuted'])==0,counters
 static=read('s09/triage-gate.json');assert static['passed']
 components=read('s11/summary.json');assert not components['blocking_high_critical'] and components['nuget_vulnerable_packages']==0
-dast=read('s12/summary.json');assert dast['passed'] and dast['requests']==26 and dast['production_nosniff']=='nosniff'
+dast=read('s12/summary.json');assert dast['passed'] and dast['requests']==candidate['expected_dynamic_requests'] and dast['production_nosniff']=='nosniff'
 assert dast['anonymous_alerts']==0 and dast['authenticated_alerts']==0,dast
+assert read('s12/cleanup.json')['passed'], 'Test services were not stopped after DAST'
+cleanup=json.loads(subprocess.check_output(['python3','scripts/check-stopped.py'],cwd=root))
+assert cleanup['passed'], 'Test services are active at release verification'
+oracle=read('s12/history-oracle.json')
+assert oracle['legacy_predicate_passed'] and not oracle['current_session_matches_80'] and oracle['current_session_matches_65']
 backup=read('backup/result.json');assert backup['passed'] and backup['exact_canonical_data_match'] and backup['unprivileged_read_denied']
+assert backup['unprivileged_modify_denied'] and backup['unprivileged_delete_denied']
 image_id=(out/'s11/checked-image-id.txt').read_text().strip()
 assert image_id==(out/'s12/production-image-id.txt').read_text().strip(),'DAST must run the same production image that was scanned'
 cid=subprocess.check_output(['docker','compose','ps','-q','app'],cwd=root).decode().strip()
 container=json.loads(subprocess.check_output(['docker','inspect',cid]))[0]
+assert container['Image']==image_id,'Running container must match scanned image'
 hardening={'user':container['Config']['User'],'read_only':container['HostConfig']['ReadonlyRootfs'],
            'cap_drop':container['HostConfig']['CapDrop'],'security_opt':container['HostConfig']['SecurityOpt'],
            'ports':container['HostConfig']['PortBindings'],
+           'telegram_enabled':dict(v.split('=',1) for v in container['Config']['Env']).get('BotConfiguration__Enabled'),
            'docker_socket_mounted':any('docker.sock' in m.get('Destination','') for m in container['Mounts'])}
 assert hardening['user'] not in ['', '0','root'] and hardening['read_only'] and 'ALL' in hardening['cap_drop']
 assert any('no-new-privileges' in s for s in hardening['security_opt']) and not hardening['docker_socket_mounted']
+assert hardening['telegram_enabled']=='false'
 assert all(b['HostIp']=='127.0.0.1' for bindings in hardening['ports'].values() for b in bindings)
 image=json.loads(subprocess.check_output(['docker','image','inspect','gymshinary:local']))[0]
 platform=image['Os']+'/'+image['Architecture']
@@ -53,7 +62,7 @@ report={'passed':True,'commit':head,'candidate_ref':candidate['candidate_ref'],
         'source_fingerprint':metas[0]['source_fingerprint'],'production_image_id':image_id,
         'dockerfile_sha256':hashlib.sha256((root/'Dockerfile').read_bytes()).hexdigest(),
         'tests':{k:int(v) for k,v in counters.items()},'static':static,'components':components,
-        'dast':dast,'backup':backup,'hardening':hardening,
+        'dast':dast,'backup':backup,'hardening':hardening,'cleanup':cleanup,'history_oracle':oracle,
         'scope':'isolated synthetic-data environment only; see Release Decision'}
 (out/'verification.json').write_text(json.dumps(report,indent=2)+'\n')
-print(json.dumps({'passed':True,'commit':head,'image':image_id,'tests':21,'dast_requests':26,'platform':platform}))
+print(json.dumps({'passed':True,'commit':head,'image':image_id,'tests':21,'dast_requests':dast['requests'],'platform':platform}))

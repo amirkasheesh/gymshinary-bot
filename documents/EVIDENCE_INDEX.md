@@ -2,11 +2,13 @@
 
 ## Кандидат и воспроизведение
 
-Кандидат закрепляется неизменяемым тегом **EK3**. Полный commit: `git rev-parse EK3^{commit}`. Манифест кандидата, runtime-образ и полный архив первичных результатов опубликованы в [выпуске EK3](https://github.com/amirkasheesh/gymshinary-bot/releases/tag/EK3).
+Кандидат закрепляется неизменяемым тегом **ek3-r2**. Полный commit: `git rev-parse ek3-r2^{commit}`. Манифест кандидата, runtime-образ и полный архив первичных результатов опубликованы в [выпуске ek3-r2](https://github.com/amirkasheesh/gymshinary-bot/releases/tag/ek3-r2).
 
 Собственный продукт: Gymshinary, .NET 10, Npgsql/PostgreSQL. Локальные результаты получены на Linux arm64 в Docker Desktop; GitHub Actions отдельно проверяет Linux amd64 на своих SHA. Это разные образы, и их ID не подменяют друг друга. Для каждой области metadata.json хранит commit, незакоммиченный статус, хеши исходников и первичных файлов; окончательный архив имеет SHA256SUMS. Отчёт ранней версии применим к кандидату только при совпадении релевантных исходников/объекта либо после повторной проверки.
 
 Команды воспроизведения приведены в README. Основные сценарии: `verify-docker.sh`, `scan-static.sh`, `scan-components.sh`, `verify-dast.sh`, `verify-backup.sh`. Копии БД, локальные env-файлы и действующие credentials в публичный архив не включаются.
+
+Предыдущий выпуск [EK3](https://github.com/amirkasheesh/gymshinary-bot/releases/tag/EK3) сохранён на `98b7b6aca4c886d591db52b8e7ba1fe9b627720d`. Уточнение скриптов и документации имеет отдельный тег ek3-r2 и новые результаты; прежние SHA в свидетельствах не переименовываются. Код приложения, тесты xUnit, verification-host, Dockerfile и compose.yaml не меняются.
 
 ## Требования → угрозы → решения → реализация → проверка
 
@@ -35,7 +37,7 @@
 | SCA | NuGet audit, прямые и транзитивные пакеты solution; 0 уязвимых пакетов на дату проверки | s11/nuget-vulnerabilities.json, nuget.log |
 | SBOM | CycloneDX для фактического runtime-образа, 106 компонентов в S11 | s11/sbom.cdx.json, checked-image-id.txt |
 | Контейнер | Trivy 0.77.0: 2 HIGH до исправления → 0 HIGH/CRITICAL после; остаток 40 MEDIUM / 5 LOW | s11/before/image.json, s11/image.json, build.log, component-gate.json |
-| DAST | ZAP 2.17.1, отдельные анонимная/аутентифицированная сессии; 26 запросов; 10021 до → 0 alerts после | s12/before и after: zap-*.json, urls-*.json, http-observations.json, image IDs |
+| DAST | ZAP 2.17.1, отдельные анонимная/аутентифицированная сессии; 26 исторических запросов; 37 в уточнённом прогоне с контрпримером; 10021 до → 0 alerts после | s12/before и after: zap-*.json, urls-*.json, http-observations.json, image IDs |
 | Восстановление | Реальное восстановление другой БД и проверка прав | backup/result.json, access-check.txt, protected-copy-sha256.txt |
 
 Сводный статус не заменяет первичный файл: каждый класс имеет собственный отчёт, область и версию. SBOM описывает состав и не объявляется списком уязвимостей.
@@ -57,3 +59,5 @@
 | S12 | [#13](https://github.com/amirkasheesh/gymshinary-bot/pull/13) | af2b326; [48976048769](https://github.com/amirkasheesh/gymshinary-bot/actions/runs/48976048769) |
 
 Итоговые ссылки, commit и image IDs закрепляются в [манифесте кандидата](EK3_CANDIDATE.json) и архиве выпуска. [Реестр](FINDINGS.md) содержит статусы значимых сигналов; [решение](RELEASE_DECISION.md) выводится из области, условий и остатка.
+
+Границы отдельных критериев: внешний TLS-транспорт Telegram и реальная ротация токена SR-05/SR-06 не проверялись этими прогонами; ACL macOS и доступ администратора Docker не покрыты SR-09; SR-10 проверен для журналов обработчика, а отдельная проверка прав чтения инфраструктурных журналов не выполнялась. Эти результаты не выдаются за полное выполнение всех критериев или production-допуск.
