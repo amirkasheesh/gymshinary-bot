@@ -1,5 +1,7 @@
 {
   "candidate_ref": "refs/tags/ek3-r2",
+  "verified_release_commit": "d8b09cbb1b469962f9759a27dafe19bbe9c8aaf3",
+  "verified_image_id": "sha256:9582fa0967a2be182e1964b4f5782d796e27a9014a32e5f006ac1b6117bc10f4",
   "platform": "linux/arm64",
   "scope": "isolated synthetic-data verification environment",
   "application_source_fingerprint": "626f34ed36c70933246894a05a61448fdd47ead3aa2e0e55cdccba1234587202",
@@ -15,8 +17,10 @@
   "expected_tests": 21,
   "expected_dynamic_requests": 37,
   "release_scope": "isolated synthetic-data environment, not production",
+  "documentation_sync_note": "Subsequent documentation-only updates on main do not modify src/, tests/, tools/, scripts/, security/, Dockerfile, or compose.yaml; application_source_fingerprint and verified_image_id remain unchanged.",
   "previous_candidate": {
-    "tag": "EK3",
-    "commit": "98b7b6aca4c886d591db52b8e7ba1fe9b627720d"
+    "pr": 15,
+    "commit": "98b7b6aca4c886d591db52b8e7ba1fe9b627720d",
+    "archived_raw_dir": "evidence/raw/ek3-original-final"
   }
 }
